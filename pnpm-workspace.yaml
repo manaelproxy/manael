@@ -10,4 +10,5 @@ minimumReleaseAgeExclude:
 
 allowBuilds:
   esbuild: true
+  lefthook: true
   workerd: true
