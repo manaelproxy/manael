@@ -1,0 +1,24 @@
+# Git hooks, installed by the lefthook package's postinstall script on
+# `pnpm install` (skipped when CI is set). To install them by hand, or in a
+# clone that still has core.hooksPath set to the old .husky/_ directory, run
+# `pnpm exec lefthook install --reset-hooks-path`.
+
+pre-commit:
+  commands:
+    gofmt:
+      glob: "*.go"
+      run: gofmt -w {staged_files}
+      stage_fixed: true
+    ultracite:
+      glob: "*.{js,ts}"
+      run: pnpm exec ultracite fix {staged_files}
+      stage_fixed: true
+    oxfmt:
+      glob: "*.{json,yaml,yml,md,html,toml}"
+      run: pnpm exec oxfmt --write --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}
