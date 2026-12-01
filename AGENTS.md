@@ -12,7 +12,7 @@ Code, identifiers, commit messages, and quoted technical terms stay as-is in eit
 
 ## Documentation, test names, and GitHub: English
 
-Every Markdown document this repository owns (`README.md`, `CONTRIBUTING.md`, this file, the pull request and issue templates) is written in English, and so are Go test names (`t.Run` labels and `Test*` functions). There are no translated copies, because a translation nothing checks drifts from its original.
+Every Markdown document this repository owns (`README.md`, `CONTRIBUTING.md`, `SECURITY.md`, this file) is written in English, and so are Go test names (`t.Run` labels and `Test*` functions). There are no translated copies, because a translation nothing checks drifts from its original.
 
 What is filed on GitHub is English too: Issue titles and bodies, pull request titles and bodies, and commit messages, whatever language the session is held in. They outlive the session and are read by contributors who never saw it.
 
@@ -24,7 +24,7 @@ Long-lived documentation and code comments state the rule or decision and the re
 
 - Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/); `commitlint` checks them in the `commit-msg` hook.
 - Disclose AI assistance with a single trailer in the form `Assisted-by: <tool>:<model>`, for example `Assisted-by: Claude Code:claude-opus-5-5`. Do not add `Co-Authored-By:` lines for an agent, or a "Generated with" footer to a pull request; `.claude/settings.json` turns Claude Code's own attribution off for this reason.
-- Fill in `.github/PULL_REQUEST_TEMPLATE.md` (Description / Related Issue / Checklist) and link the Issue the pull request closes.
+- Fill in the pull request template (Description / Related Issue / Checklist) and link the Issue the pull request closes. The issue and pull request templates, `FUNDING.yml`, and the code of conduct are shared across the organization from [manaelproxy/.github](https://github.com/manaelproxy/.github); this repository does not keep its own copies, because GitHub uses a repository's own file in place of the shared one.
 - Pull requests are squash-merged and the merge commit message is the pull request body, so the per-commit trailers do not survive the merge. End the body with the same `Assisted-by:` trailer as its last paragraph.
 - Commit or push only when asked, and branch off `main` first.
 
