@@ -1,0 +1,32 @@
+// Renovate settings specific to this repository. The settings shared across
+// the manaelproxy organization come from the preset in manaelproxy/.github.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "github>manaelproxy/.github//renovate-config/default.json5",
+    "helpers:disableTypesNodeMajor",
+    ":widenPeerDependencies",
+  ],
+  packageRules: [
+    {
+      description: "Keep @fortawesome/fontawesome-free on v6 because Docksy does not support v7 yet",
+      matchPackageNames: ["@fortawesome/fontawesome-free"],
+      allowedVersions: "<7",
+    },
+    {
+      description: "Restrict go.opentelemetry.io/** to minor version updates only",
+      enabled: false,
+      matchPackageNames: ["go.opentelemetry.io/{/,}**"],
+      matchUpdateTypes: ["major", "minor"],
+    },
+    {
+      description: "Restrict github.com/testcontainers/testcontainers-go to patch updates only",
+      enabled: false,
+      matchPackageNames: ["github.com/testcontainers/testcontainers-go"],
+      matchUpdateTypes: ["major", "minor"],
+    },
+  ],
+  // Not combined with a value from the preset: a repository that sets this
+  // array replaces it, so the full list is kept here.
+  postUpdateOptions: ["gomodTidy", "gomodUpdateImportPaths", "pnpmDedupe"],
+}
