@@ -9,11 +9,6 @@
   ],
   packageRules: [
     {
-      description: "Keep @fortawesome/fontawesome-free on v6 because Docksy does not support v7 yet",
-      matchPackageNames: ["@fortawesome/fontawesome-free"],
-      allowedVersions: "<7",
-    },
-    {
       description: "Restrict go.opentelemetry.io/** to minor version updates only",
       enabled: false,
       matchPackageNames: ["go.opentelemetry.io/{/,}**"],
