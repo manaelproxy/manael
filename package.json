@@ -3,10 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @manael/website build",
     "format": "ultracite fix",
-    "format-check": "ultracite check",
-    "test": "pnpm --filter @manael/website test"
+    "format-check": "ultracite check"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

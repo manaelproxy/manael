@@ -42,11 +42,9 @@ reviews:
     # apply on top of these, but that list is not published, so nothing here leans on
     # it: every generated / lock file is named even when a default may cover it.
     - "!go.sum"
-    - "!website/go.sum"
     - "!pnpm-lock.yaml"
     - "!.devcontainer/devcontainer-lock.json"
     - "!CHANGELOG.md"
-    - "!website/worker-configuration.d.ts"
 
   path_instructions:
     - path: "**/*.go"
@@ -86,7 +84,8 @@ reviews:
         CLI entry point. Keep it thin: flag and MANAEL_* environment parsing, then
         library calls. An invalid value must be reported and stop startup, not be
         silently ignored. A new or changed flag or environment variable also needs
-        website/content/en/docs/usage/configuration.md and its ja counterpart.
+        content/en/docs/usage/configuration.md and its ja counterpart in
+        manaelproxy/website.
 
     - path: "internal/**/*.go"
       instructions: |
@@ -103,32 +102,13 @@ reviews:
         build tag with Testcontainers, like integration_test.go. Tests that depend
         on optional libvips support (AVIF) skip when it is unavailable rather than fail.
 
-    - path: "website/content/**"
-      instructions: |
-        Hugo (Docsy) site published at manael.org, in English (content/en) and
-        Japanese (content/ja). The Japanese tree is the localized site, not a
-        translated copy of a repository document, and is written in Japanese.
-
-        - Every page exists in both trees. A content change in one should come
-          with the matching change in the other; flag a PR that updates only one
-          side unless it says the other is deferred.
-        - Documented flags, environment variables, defaults, and behavior must
-          match cmd/manael and the root package.
-
-    - path: "website/src/**/*.ts"
-      instructions: |
-        Cloudflare Worker serving the go-import / go-source vanity page for
-        manael.org/x/manael, then static assets. Keep every interpolated value
-        HTML-escaped and the module path and repository URL consistent with go.mod.
-
     - path: "**/*.md"
       instructions: |
         Markdown this repository owns is written in English. Source of truth: the
         "Documentation, test names, and GitHub: English" section of AGENTS.md.
 
         - Flag any *.ja.md or other translated copy of a repository document,
-          the root README included. website/content/ja/** is the exception: it is
-          the Japanese locale of the website (see the website/content/** rules).
+          the root README included.
         - The "Output language" section of AGENTS.md sets the language of replies
           to the user, not the language of documents stored in the repository. Do
           not cite it to ask for Japanese prose in a Markdown file.

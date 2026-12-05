@@ -16,6 +16,10 @@ Every Markdown document this repository owns (`README.md`, `CONTRIBUTING.md`, `S
 
 What is filed on GitHub is English too: Issue titles and bodies, pull request titles and bodies, and commit messages, whatever language the session is held in. They outlive the session and are read by contributors who never saw it.
 
+## The website lives in manaelproxy/website
+
+The documentation published at manael.org, and the Worker serving the `manael.org/x/manael` vanity import path, are kept in [manaelproxy/website](https://github.com/manaelproxy/website), so that the site's dependency updates do not share a queue with Manael's. A change to a flag, an environment variable, a default, or other documented behaviour here needs a matching change to the English and Japanese pages there.
+
 ## Issue references in documentation and code comments
 
 Long-lived documentation and code comments state the rule or decision and the reason for it, and do not cite the Issue it came out of; provenance belongs in the commit message and the pull request body (`Closes #NNN`). A reference to an **open** Issue describing something not done yet may stay, like a TODO, and is removed when that Issue closes.
@@ -37,7 +41,6 @@ Run the checks for what changed, from the repository root, and do not describe a
 | Go code (`*.go`, `cmd/`, `internal/`) | `go build ./...`, `go test ./...`, `golangci-lint run`        |
 | Image processing behaviour end to end | `go test -tags=integration -timeout 10m ./...` (needs Docker) |
 | Markdown, JSON, YAML, TypeScript      | `pnpm format-check` (`pnpm format` to fix)                    |
-| `website/`                            | `pnpm build`, `pnpm test`                                     |
 
 The integration tests need Docker; a pull request says plainly when they were skipped rather than implying they passed.
 

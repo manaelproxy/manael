@@ -7,6 +7,5 @@ export default defineConfig({
     ...ultracite.ignorePatterns,
     ".devcontainer/devcontainer-lock.json",
     "CHANGELOG.md",
-    "website/worker-configuration.d.ts",
   ],
 });
