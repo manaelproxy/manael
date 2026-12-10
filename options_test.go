@@ -32,6 +32,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/h2non/bimg"
@@ -777,6 +778,22 @@ func TestNewServeProxy_responseHeaderProcessor(t *testing.T) {
 	})
 }
 
+// responseSignal passes requests on to next, and closes received once a
+// response's headers have come back.
+type responseSignal struct {
+	next     http.RoundTripper
+	received chan struct{}
+	once     sync.Once
+}
+
+func (s *responseSignal) RoundTrip(r *http.Request) (*http.Response, error) {
+	res, err := s.next.RoundTrip(r)
+	if err == nil {
+		s.once.Do(func() { close(s.received) })
+	}
+	return res, err
+}
+
 // TestNewServeProxy_logger verifies that a conversion that fails is logged at
 // ERROR through the logger given with WithLogger, unless the request it serves
 // had already ended, which is the client's doing and is logged at DEBUG.
@@ -789,14 +806,12 @@ func TestNewServeProxy_logger(t *testing.T) {
 	// /stalled.jpeg writes the start of the photo and then waits for the proxy
 	// to hang up, so the conversion is still reading the body when the request
 	// is canceled.
-	sent := make(chan struct{})
 	mux := http.NewServeMux()
 	mux.HandleFunc("/stalled.jpeg", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/jpeg")
 		w.Header().Set("Content-Length", strconv.Itoa(len(photo)))
 		_, _ = w.Write(photo[:len(photo)/2])
 		w.(http.Flusher).Flush()
-		close(sent)
 		<-r.Context().Done()
 	})
 	mux.HandleFunc("/broken.jpeg", func(w http.ResponseWriter, r *http.Request) {
@@ -824,13 +839,21 @@ func TestNewServeProxy_logger(t *testing.T) {
 		logger, buf := newLogger()
 		p := manael.NewServeProxy(u, manael.WithLogger(logger))
 
+		// The proxy fetches the upstream through http.DefaultTransport. The
+		// request is canceled once the upstream response has reached the
+		// proxy, so that what fails is the read of the body the conversion is
+		// waiting for, not the fetch.
+		signal := &responseSignal{next: http.DefaultTransport, received: make(chan struct{})}
+		http.DefaultTransport = signal
+		t.Cleanup(func() { http.DefaultTransport = signal.next })
+
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "https://manael.test/stalled.jpeg", nil)
 		req.Header.Set("Accept", "image/webp")
 
 		go func() {
-			<-sent
+			<-signal.received
 			cancel()
 		}()
 		p.ServeHTTP(httptest.NewRecorder(), req)
