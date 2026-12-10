@@ -21,12 +21,17 @@
 package manael_test
 
 import (
+	"bytes"
+	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/h2non/bimg"
@@ -768,6 +773,114 @@ func TestNewServeProxy_responseHeaderProcessor(t *testing.T) {
 		}
 		if got := resp.Header.Get("ETag"); got != "" {
 			t.Errorf("ETag = %q, want empty", got)
+		}
+	})
+}
+
+// TestNewServeProxy_logger verifies that a conversion that fails is logged at
+// ERROR through the logger given with WithLogger, unless the request it serves
+// had already ended, which is the client's doing and is logged at DEBUG.
+func TestNewServeProxy_logger(t *testing.T) {
+	photo, err := os.ReadFile("testdata/photo.jpeg")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// /stalled.jpeg writes the start of the photo and then waits for the proxy
+	// to hang up, so the conversion is still reading the body when the request
+	// is canceled.
+	sent := make(chan struct{})
+	mux := http.NewServeMux()
+	mux.HandleFunc("/stalled.jpeg", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Content-Length", strconv.Itoa(len(photo)))
+		_, _ = w.Write(photo[:len(photo)/2])
+		w.(http.Flusher).Flush()
+		close(sent)
+		<-r.Context().Done()
+	})
+	mux.HandleFunc("/broken.jpeg", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, _ = w.Write([]byte("not a JPEG"))
+	})
+	mux.HandleFunc("/photo.jpeg", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "testdata/photo.jpeg")
+	})
+
+	ts := httptest.NewServer(mux)
+	defer ts.Close()
+
+	u, err := url.Parse(ts.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	newLogger := func() (*slog.Logger, *bytes.Buffer) {
+		var buf bytes.Buffer
+		return slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})), &buf
+	}
+
+	t.Run("request canceled while the origin body is read", func(t *testing.T) {
+		logger, buf := newLogger()
+		p := manael.NewServeProxy(u, manael.WithLogger(logger))
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "https://manael.test/stalled.jpeg", nil)
+		req.Header.Set("Accept", "image/webp")
+
+		go func() {
+			<-sent
+			cancel()
+		}()
+		p.ServeHTTP(httptest.NewRecorder(), req)
+
+		if got := buf.String(); strings.Contains(got, "level=ERROR") {
+			t.Errorf("logged at ERROR:\n%s", got)
+		}
+		if got := buf.String(); !strings.Contains(got, `level=DEBUG msg="failed to convert image"`) {
+			t.Errorf("conversion failure not logged at DEBUG:\n%s", got)
+		}
+	})
+
+	t.Run("post-processor fails after the request ended", func(t *testing.T) {
+		logger, buf := newLogger()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		p := manael.NewServeProxy(u,
+			manael.WithLogger(logger),
+			manael.WithRequestPostProcessor(func(r *http.Request, _ []byte) ([]byte, error) {
+				cancel()
+				return nil, r.Context().Err()
+			}),
+		)
+
+		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "https://manael.test/photo.jpeg", nil)
+		req.Header.Set("Accept", "image/webp")
+		p.ServeHTTP(httptest.NewRecorder(), req)
+
+		if got := buf.String(); strings.Contains(got, "level=ERROR") {
+			t.Errorf("logged at ERROR:\n%s", got)
+		}
+		if got := buf.String(); !strings.Contains(got, `level=DEBUG msg="post-processor failed"`) {
+			t.Errorf("post-processor failure not logged at DEBUG:\n%s", got)
+		}
+	})
+
+	t.Run("conversion fails on a request still waiting", func(t *testing.T) {
+		logger, buf := newLogger()
+		p := manael.NewServeProxy(u, manael.WithLogger(logger))
+
+		req := httptest.NewRequest(http.MethodGet, "https://manael.test/broken.jpeg", nil)
+		req.Header.Set("Accept", "image/webp")
+		w := httptest.NewRecorder()
+		p.ServeHTTP(w, req)
+
+		if got, want := w.Header().Get("Content-Type"), "image/jpeg"; got != want {
+			t.Errorf("Content-Type = %q, want %q", got, want)
+		}
+		if got := buf.String(); !strings.Contains(got, `level=ERROR msg="failed to convert image"`) {
+			t.Errorf("conversion failure not logged at ERROR:\n%s", got)
 		}
 	})
 }

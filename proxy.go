@@ -59,6 +59,27 @@ func convert(src io.Reader, t string, resize *ResizeOptions, quality *QualityOpt
 	return buf, nil
 }
 
+// logFailure records a step of the conversion that failed and left the
+// original response to be passed through. A request whose context has ended —
+// its client went away, or its deadline passed — cuts off the origin body and
+// whatever reads the request's context, and that is the client's doing rather
+// than a failure of the proxy, so it is logged at DEBUG instead of ERROR.
+func logFailure(res *http.Response, opts *ProxyOptions, msg string, err error) {
+	ctx := res.Request.Context()
+	level := slog.LevelError
+	if ctx.Err() != nil {
+		level = slog.LevelDebug
+	}
+	logger := opts.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	logger.LogAttrs(ctx, level, msg,
+		slog.String("error", err.Error()),
+		slog.String("url", res.Request.URL.String()),
+	)
+}
+
 func modifyResponse(res *http.Response, opts *ProxyOptions) error {
 	res.Header.Set("Server", "Manael")
 
@@ -184,10 +205,7 @@ func modifyResponse(res *http.Response, opts *ProxyOptions) error {
 			Closer: origBody,
 		}
 		closeOrigBody = false
-		slog.Error("failed to convert image",
-			slog.String("error", err.Error()),
-			slog.String("url", res.Request.URL.String()),
-		)
+		logFailure(res, opts, "failed to convert image", err)
 
 		return nil
 	}
@@ -209,10 +227,7 @@ func modifyResponse(res *http.Response, opts *ProxyOptions) error {
 				Closer: origBody,
 			}
 			closeOrigBody = false
-			slog.Error("post-processor failed",
-				slog.String("error", err.Error()),
-				slog.String("url", res.Request.URL.String()),
-			)
+			logFailure(res, opts, "post-processor failed", err)
 
 			return nil
 		}
@@ -242,10 +257,7 @@ func modifyResponse(res *http.Response, opts *ProxyOptions) error {
 			}
 			res.Header = originalHeader
 			closeOrigBody = false
-			slog.Error("response-header processor failed",
-				slog.String("error", err.Error()),
-				slog.String("url", res.Request.URL.String()),
-			)
+			logFailure(res, opts, "response-header processor failed", err)
 
 			return nil
 		}

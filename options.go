@@ -20,7 +20,10 @@
 
 package manael
 
-import "net/http"
+import (
+	"log/slog"
+	"net/http"
+)
 
 // ProxyOptions holds configuration for a proxy created by NewServeProxy.
 type ProxyOptions struct {
@@ -68,6 +71,9 @@ type ProxyOptions struct {
 	// response headers. If ResponseHeaderProcessor returns an error the original
 	// unconverted response is passed through.
 	ResponseHeaderProcessor func(r *http.Request, header http.Header, data []byte) error
+	// Logger receives the records of a conversion that failed and was passed
+	// through unchanged. When nil, slog.Default() is used.
+	Logger *slog.Logger
 }
 
 // ProxyOption is a functional option for configuring a proxy.
@@ -181,5 +187,14 @@ func WithRequestPostProcessor(f func(r *http.Request, data []byte) ([]byte, erro
 func WithResponseHeaderProcessor(f func(r *http.Request, header http.Header, data []byte) error) ProxyOption {
 	return func(o *ProxyOptions) {
 		o.ResponseHeaderProcessor = f
+	}
+}
+
+// WithLogger returns a ProxyOption that writes the records of a conversion
+// that failed, and was passed through unchanged, to logger instead of
+// slog.Default().
+func WithLogger(logger *slog.Logger) ProxyOption {
+	return func(o *ProxyOptions) {
+		o.Logger = logger
 	}
 }
