@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/manaelproxy/manael/compare/v3.2.3...v3.3.0) (2026-12-10)
+
+
+### Features
+
+* log conversion failures through a caller's logger, below ERROR once the request ended ([#2216](https://github.com/manaelproxy/manael/issues/2216)) ([7ea03bd](https://github.com/manaelproxy/manael/commit/7ea03bd4d4e031ab0ef71d873d7cc7ff70cd1e36))
+
 ## [3.2.3](https://github.com/manaelproxy/manael/compare/v3.2.2...v3.2.3) (2026-11-28)
 
 
