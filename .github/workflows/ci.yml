@@ -134,6 +134,11 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27"
+          # The go command does not key its build cache on pkg-config output,
+          # so a cached cgo package keeps the Homebrew Cellar paths of the
+          # libvips it was built against, and linking fails once Homebrew has
+          # moved to a newer version.
+          cache: ${{ runner.os != 'macOS' }}
 
       - name: Install dependencies (Linux)
         if: runner.os == 'Linux'
