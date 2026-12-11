@@ -10,7 +10,7 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "lefthook": "2.3.2",
-    "oxfmt": "0.81.0",
+    "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "ultracite": "8.3.2"
   },
