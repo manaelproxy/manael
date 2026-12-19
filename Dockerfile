@@ -1,5 +1,5 @@
 # Start by building the application.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
+FROM golang:1.27.5-bookworm@sha256:c86144cee9ad7147914f483dad1b52a6442f6330eb5f092b9647d1719822990c AS build
 
 RUN apt-get update && \
 	apt-get install -y --no-install-recommends \
