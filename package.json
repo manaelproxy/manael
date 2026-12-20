@@ -14,5 +14,5 @@
     "oxlint": "1.98.0",
     "ultracite": "8.3.2"
   },
-  "packageManager": "pnpm@12.30.0"
+  "packageManager": "pnpm@12.30.1"
 }
